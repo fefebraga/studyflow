@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyFlow — Revisão Espaçada para Concursos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-void: #080c10;
+    --bg-surface: #0d1117;
+    --bg-card: #111820;
+    --bg-elevated: #161e28;
+    --bg-hover: #1a2332;
+    --border: rgba(255,255,255,0.06);
+    --border-active: rgba(255,255,255,0.14);
+    --text-primary: #e8edf3;
+    --text-secondary: #7a8899;
+    --text-muted: #4a5568;
+    --accent-cyan: #00d4ff;
+    --accent-cyan-dim: rgba(0,212,255,0.12);
+    --accent-cyan-glow: rgba(0,212,255,0.25);
+    --accent-purple: #8b5cf6;
+    --accent-purple-dim: rgba(139,92,246,0.12);
+    --accent-amber: #f59e0b;
+    --accent-amber-dim: rgba(245,158,11,0.12);
+    --accent-emerald: #10b981;
+    --accent-emerald-dim: rgba(16,185,129,0.12);
+    --accent-rose: #f43f5e;
+    --accent-rose-dim: rgba(244,63,94,0.12);
+    --sidebar-w: 260px;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-lg: 16px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    background: var(--bg-void);
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    overflow: hidden;
+  }
+  #root { height: 100vh; display: flex; flex-direction: column; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-active); border-radius: 99px; }
+
+  /* Layout */
+  .app-shell { display:flex; height:100vh; overflow:hidden; }
+  .sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: width 0.3s cubic-bezier(0.4,0,0.2,1);
+    z-index: 100;
+  }
+  .sidebar.collapsed { width: 64px; min-width: 64px; }
+  .main-content {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--bg-void);
+    position: relative;
+  }
+  .page { padding: 32px; max-width: 1200px; margin: 0 auto; min-height: 100%; }
+
+  /* Sidebar */
+  .sidebar-logo {
+    padding: 20px 16px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    box-shadow: 0 0 20px var(--accent-cyan-glow);
+  }
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .sidebar-nav { flex: 1; padding: 12px 8px; overflow-y: auto; overflow-x: hidden; }
+  .nav-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 8px 10px 4px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-secondary);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    position: relative;
+  }
+  .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .nav-item.active {
+    background: var(--accent-cyan-dim);
+    color: var(--accent-cyan);
+    border: 1px solid rgba(0,212,255,0.15);
+  }
+  .nav-item .nav-icon { font-size: 16px; flex-shrink: 0; width: 20px; text-align: center; }
+  .nav-item .nav-label { font-size: 13.5px; font-weight: 500; }
+  .nav-item .nav-badge {
+    margin-left: auto;
+    background: var(--accent-rose);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+  .sidebar-subject {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-secondary);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .sidebar-subject:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .sidebar-subject.active { background: var(--bg-hover); color: var(--text-primary); }
+  .subject-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .sidebar-footer {
+    padding: 12px 8px;
+    border-top: 1px solid var(--border);
+  }
+  .user-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .user-card:hover { background: var(--bg-hover); }
+  .user-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: white;
+    flex-shrink: 0;
+  }
+  .user-info { overflow: hidden; }
+  .user-name { font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: var(--text-muted); }
+
+  /* Cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border-active); }
+  .card-sm { padding: 14px 16px; }
+
+  /* Stats Row */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.cyan::before { background: var(--accent-cyan); }
+  .stat-card.purple::before { background: var(--accent-purple); }
+  .stat-card.amber::before { background: var(--accent-amber); }
+  .stat-card.emerald::before { background: var(--accent-emerald); }
+  .stat-card:hover { border-color: var(--border-active); transform: translateY(-1px); }
+  .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 8px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--text-primary); line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+
+  /* Review Cards */
+  .review-group { margin-bottom: 28px; }
+  .review-group-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .review-group-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .review-group-count {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .review-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+  .tag-24h { background: var(--accent-rose-dim); color: var(--accent-rose); border: 1px solid rgba(244,63,94,0.2); }
+  .tag-7d { background: var(--accent-amber-dim); color: var(--accent-amber); border: 1px solid rgba(245,158,11,0.2); }
+  .tag-30d { background: var(--accent-purple-dim); color: var(--accent-purple); border: 1px solid rgba(139,92,246,0.2); }
+  .tag-90d { background: var(--accent-emerald-dim); color: var(--accent-emerald); border: 1px solid rgba(16,185,129,0.2); }
+
+  .review-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 8px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .review-item:hover { border-color: var(--border-active); background: var(--bg-elevated); }
+  .review-subject-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .review-info { flex: 1; min-width: 0; }
+  .review-subject { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+  .review-topic { font-size: 14px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0; }
+  .review-date { font-size: 12px; color: var(--text-muted); }
+  .review-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-sm);
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent-cyan);
+    color: #000;
+  }
+  .btn-primary:hover { background: #22e0ff; box-shadow: 0 0 20px var(--accent-cyan-glow); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-active); }
+  .btn-success {
+    background: var(--accent-emerald-dim);
+    color: var(--accent-emerald);
+    border: 1px solid rgba(16,185,129,0.2);
+  }
+  .btn-success:hover { background: rgba(16,185,129,0.2); }
+  .btn-warning {
+    background: var(--accent-amber-dim);
+    color: var(--accent-amber);
+    border: 1px solid rgba(245,158,11,0.2);
+  }
+  .btn-warning:hover { background: rgba(245,158,11,0.2); }
+  .btn-danger {
+    background: var(--accent-rose-dim);
+    color: var(--accent-rose);
+    border: 1px solid rgba(244,63,94,0.2);
+  }
+  .btn-danger:hover { background: rgba(244,63,94,0.2); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-lg { padding: 10px 20px; font-size: 15px; }
+  .btn-icon { padding: 7px; }
+
+  /* Page Headers */
+  .page-header { margin-bottom: 28px; }
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+  .page-subtitle { color: var(--text-secondary); font-size: 14px; }
+
+  /* Grid layouts */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+  /* Subject cards */
+  .subject-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .subject-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 60%, rgba(255,255,255,0.02));
+  }
+  .subject-card:hover { border-color: var(--border-active); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+  .subject-card-icon { font-size: 28px; margin-bottom: 12px; }
+  .subject-card-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .subject-card-meta { font-size: 12px; color: var(--text-secondary); }
+  .subject-progress {
+    margin-top: 14px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .subject-progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* Topic items */
+  .topic-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 8px;
+    transition: all 0.2s;
+  }
+  .topic-item:hover { border-color: var(--border-active); }
+  .topic-check {
+    width: 18px; height: 18px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border-active);
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .topic-check.done { background: var(--accent-emerald); border-color: var(--accent-emerald); }
+  .topic-info { flex: 1; min-width: 0; }
+  .topic-name { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 3px; }
+  .topic-name.done { text-decoration: line-through; color: var(--text-muted); }
+  .topic-meta { font-size: 12px; color: var(--text-muted); }
+
+  /* Difficulty badges */
+  .diff-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+  .diff-easy { background: var(--accent-emerald-dim); color: var(--accent-emerald); }
+  .diff-medium { background: var(--accent-amber-dim); color: var(--accent-amber); }
+  .diff-hard { background: var(--accent-rose-dim); color: var(--accent-rose); }
+
+  /* Pomodoro */
+  .pomodoro-widget {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    text-align: center;
+  }
+  .pomodoro-time {
+    font-family: 'Syne', sans-serif;
+    font-size: 52px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -2px;
+    line-height: 1;
+    margin: 16px 0;
+  }
+  .pomodoro-ring {
+    width: 140px; height: 140px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .pomodoro-ring svg { transform: rotate(-90deg); }
+  .pomodoro-ring-track { fill: none; stroke: var(--border); stroke-width: 6; }
+  .pomodoro-ring-fill { fill: none; stroke: var(--accent-cyan); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+
+  /* Calendar */
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-day-header { text-align: center; font-size: 11px; font-weight: 600; color: var(--text-muted); padding: 6px 0; text-transform: uppercase; letter-spacing: 0.08em; }
+  .cal-day {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .cal-day:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .cal-day.today { color: var(--accent-cyan); font-weight: 700; }
+  .cal-day.today::after { content:''; position:absolute; bottom:3px; left:50%; transform:translateX(-50%); width:4px; height:4px; background: var(--accent-cyan); border-radius:50%; }
+  .cal-day.has-study { background: var(--accent-emerald-dim); color: var(--accent-emerald); }
+  .cal-day.has-review { background: var(--accent-amber-dim); color: var(--accent-amber); }
+  .cal-day.past { color: var(--text-muted); }
+  .cal-day.other-month { color: var(--text-muted); opacity: 0.3; }
+
+  /* Progress bars */
+  .progress-bar { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.15s ease;
+  }
+  .modal {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-active);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    width: 100%;
+    max-width: 480px;
+    animation: slideUp 0.2s cubic-bezier(0.4,0,0.2,1);
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes slideUp { from { transform: translateY(20px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+
+  /* Form elements */
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); margin-bottom: 6px; }
+  .form-input {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--accent-cyan); }
+  .form-input::placeholder { color: var(--text-muted); }
+  select.form-input { cursor: pointer; }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* Color picker */
+  .color-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+  .color-swatch {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: transform 0.15s;
+    border: 2px solid transparent;
+  }
+  .color-swatch:hover { transform: scale(1.15); }
+  .color-swatch.selected { border-color: white; transform: scale(1.1); }
+
+  /* Toasts */
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-active);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    animation: slideIn 0.3s cubic-bezier(0.4,0,0.2,1);
+    max-width: 300px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .toast.success { border-left: 3px solid var(--accent-emerald); }
+  .toast.warning { border-left: 3px solid var(--accent-amber); }
+  .toast.info { border-left: 3px solid var(--accent-cyan); }
+  @keyframes slideIn { from { transform: translateX(100%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+  .empty-state-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; }
+  .empty-state-desc { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; }
+
+  /* Section title */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Login */
+  .login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-void);
+    position: relative;
+    overflow: hidden;
+  }
+  .login-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 30%, rgba(0,212,255,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 80% 70%, rgba(139,92,246,0.06) 0%, transparent 70%);
+  }
+  .login-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-active);
+    border-radius: 20px;
+    padding: 40px;
+    width: 100%;
+    max-width: 400px;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+  }
+  .login-logo { text-align: center; margin-bottom: 28px; }
+  .login-logo .logo-icon { margin: 0 auto 10px; width: 52px; height: 52px; font-size: 26px; border-radius: 14px; }
+  .login-logo h1 { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .login-logo p { color: var(--text-secondary); font-size: 13px; margin-top: 4px; }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .tab-btn { flex: 1; padding: 10px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; border:none; background:transparent; color:var(--text-secondary); border-bottom: 2px solid transparent; transition:all 0.2s; }
+  .tab-btn.active { color:var(--accent-cyan); border-bottom-color: var(--accent-cyan); }
+
+  /* Charts */
+  .mini-chart { height: 60px; display: flex; align-items: flex-end; gap: 4px; padding: 8px 0 0; }
+  .mini-bar { flex: 1; border-radius: 3px 3px 0 0; transition: height 0.4s cubic-bezier(0.4,0,0.2,1); min-height: 4px; }
+
+  /* Inline editing */
+  .editable:hover { background: var(--bg-hover); border-radius: 4px; cursor: text; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .sidebar { position: fixed; left: -260px; transition: left 0.3s; height: 100vh; z-index: 200; }
+    .sidebar.open { left: 0; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    .page { padding: 20px 16px; }
+  }
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .review-item { flex-wrap: wrap; }
+    .review-actions { width: 100%; justify-content: flex-end; }
+  }
+
+  /* Overlay for mobile sidebar */
+  .sidebar-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 199;
+  }
+  @media (max-width: 900px) {
+    .sidebar-overlay.show { display: block; }
+  }
+
+  /* Focus mode */
+  .focus-mode-banner {
+    background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(139,92,246,0.1));
+    border: 1px solid var(--accent-cyan-dim);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  /* Separator */
+  .sep { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* Glow effects */
+  .glow-cyan { box-shadow: 0 0 20px var(--accent-cyan-glow); }
+
+  /* Animate entrance */
+  .animate-in { animation: fadeSlideIn 0.3s cubic-bezier(0.4,0,0.2,1) both; }
+  @keyframes fadeSlideIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ─── Constants ────────────────────────────────────────────────
+const COLORS = ['#00d4ff','#8b5cf6','#10b981','#f59e0b','#f43f5e','#3b82f6','#ec4899','#14b8a6','#f97316','#a78bfa'];
+const ICONS = ['📚','⚖️','🖥️','📝','🔢','🌐','🏛️','📊','🔬','📖','🎯','💡','🗺️','⚡','🧠'];
+const DIFFICULTIES = ['Fácil','Médio','Difícil'];
+const REVIEW_INTERVALS = [1, 7, 30, 90]; // days
+
+const REVIEW_LABELS = {
+  1: { label: '24 horas', tag: 'tag-24h', color: '#f43f5e' },
+  7: { label: '7 dias', tag: 'tag-7d', color: '#f59e0b' },
+  30: { label: '30 dias', tag: 'tag-30d', color: '#8b5cf6' },
+  90: { label: '90 dias', tag: 'tag-90d', color: '#10b981' }
+};
+
+// ─── Helpers ──────────────────────────────────────────────────
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+const today = () => new Date().toISOString().split('T')[0];
+const addDays = (dateStr, n) => {
+  const d = new Date(dateStr); d.setDate(d.getDate() + n); return d.toISOString().split('T')[0];
+};
+const fmtDate = (s) => {
+  const d = new Date(s + 'T12:00:00');
+  return d.toLocaleDateString('pt-BR', { day:'2-digit', month:'short', year:'numeric' });
+};
+const fmtDateShort = (s) => {
+  const d = new Date(s + 'T12:00:00');
+  return d.toLocaleDateString('pt-BR', { day:'2-digit', month:'short' });
+};
+const isOverdue = (s) => s < today();
+const isToday = (s) => s === today();
+const isDueToday = (s) => s <= today();
+
+// ─── Storage ──────────────────────────────────────────────────
+const LS = {
+  get: (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+// ─── Initial Demo Data ────────────────────────────────────────
+const DEMO_SUBJECTS = [
+  { id: 's1', name: 'Direito Constitucional', icon: '⚖️', color: '#00d4ff', topics: [] },
+  { id: 's2', name: 'Português', icon: '📝', color: '#8b5cf6', topics: [] },
+  { id: 's3', name: 'Informática', icon: '🖥️', color: '#10b981', topics: [] },
+];
+const DEMO_TOPICS = [
+  { id: 't1', subjectId: 's1', name: 'Princípios Fundamentais', done: true, difficulty: 'Médio', notes: 'Art. 1º ao 4º da CF', studiedAt: addDays(today(), -1), reviews: [{day:1,dueDate:today(),done:false},{day:7,dueDate:addDays(today(),6),done:false},{day:30,dueDate:addDays(today(),29),done:false},{day:90,dueDate:addDays(today(),89),done:false}] },
+  { id: 't2', subjectId: 's1', name: 'Direitos e Garantias Fundamentais', done: true, difficulty: 'Difícil', notes: '', studiedAt: addDays(today(), -8), reviews: [{day:1,dueDate:addDays(today(),-7),done:true},{day:7,dueDate:today(),done:false},{day:30,dueDate:addDays(today(),22),done:false},{day:90,dueDate:addDays(today(),82),done:false}] },
+  { id: 't3', subjectId: 's2', name: 'Concordância Verbal', done: true, difficulty: 'Fácil', notes: '', studiedAt: addDays(today(), -31), reviews: [{day:1,dueDate:addDays(today(),-30),done:true},{day:7,dueDate:addDays(today(),-24),done:true},{day:30,dueDate:today(),done:false},{day:90,dueDate:addDays(today(),59),done:false}] },
+  { id: 't4', subjectId: 's3', name: 'Segurança da Informação', done: false, difficulty: 'Médio', notes: '', studiedAt: null, reviews: [] },
+];
+
+// ─── Toast System ─────────────────────────────────────────────
+function ToastProvider({ toasts }) {
+  return (
+    <div className="toast-container">
+      {toasts.map(t => (
+        <div key={t.id} className={`toast ${t.type || 'info'}`}>{t.msg}</div>
+      ))}
+    </div>
+  );
+}
+function useToast() {
+  const [toasts, setToasts] = useState([]);
+  const show = (msg, type='info') => {
+    const id = uid();
+    setToasts(p => [...p, { id, msg, type }]);
+    setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 3000);
+  };
+  return { toasts, show };
+}
+
+// ─── Login Page ────────────────────────────────────────────────
+function LoginPage({ onLogin }) {
+  const [tab, setTab] = useState('login');
+  const [form, setForm] = useState({ name:'', email:'', password:'' });
+  const set = k => e => setForm(p => ({...p, [k]: e.target.value}));
+
+  const handle = () => {
+    if (!form.email || !form.password) return;
+    const users = LS.get('sf_users', []);
+    if (tab === 'login') {
+      const u = users.find(u => u.email === form.email && u.password === form.password);
+      if (u) onLogin(u);
+      else alert('Email ou senha inválidos');
+    } else {
+      if (!form.name) return;
+      const u = { id: uid(), name: form.name, email: form.email, password: form.password };
+      LS.set('sf_users', [...users, u]);
+      onLogin(u);
+    }
+  };
+
+  return (
+    <div className="login-page">
+      <div className="login-bg" />
+      <div className="login-card animate-in">
+        <div className="login-logo">
+          <div className="logo-icon">📚</div>
+          <h1>StudyFlow</h1>
+          <p>Revisão espaçada inteligente para concursos</p>
+        </div>
+        <div className="tabs">
+          <button className={`tab-btn ${tab==='login'?'active':''}`} onClick={()=>setTab('login')}>Entrar</button>
+          <button className={`tab-btn ${tab==='register'?'active':''}`} onClick={()=>setTab('register')}>Cadastrar</button>
+        </div>
+        {tab==='register' && (
+          <div className="form-group">
+            <label className="form-label">Nome</label>
+            <input className="form-input" placeholder="Seu nome" value={form.name} onChange={set('name')} />
+          </div>
+        )}
+        <div className="form-group">
+          <label className="form-label">Email</label>
+          <input className="form-input" type="email" placeholder="seu@email.com" value={form.email} onChange={set('email')} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Senha</label>
+          <input className="form-input" type="password" placeholder="••••••••" value={form.password} onChange={set('password')} onKeyDown={e=>e.key==='Enter'&&handle()} />
+        </div>
+        {tab==='login' && (
+          <div style={{textAlign:'right', marginBottom:16}}>
+            <span style={{fontSize:12,color:'var(--accent-cyan)',cursor:'pointer'}}>Esqueci minha senha</span>
+          </div>
+        )}
+        <button className="btn btn-primary btn-lg" style={{width:'100%'}} onClick={handle}>
+          {tab==='login' ? '→ Entrar' : '→ Criar conta'}
+        </button>
+        <div style={{marginTop:20, textAlign:'center', fontSize:12, color:'var(--text-muted)'}}>
+          💡 Demo: qualquer email/senha funciona para novo cadastro
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Sidebar ───────────────────────────────────────────────────
+function Sidebar({ page, setPage, subjects, user, onLogout, collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
+  const dueToday = getAllDueToday_count(subjects);
+
+  return (
+    <>
+      <div className={`sidebar-overlay ${mobileOpen?'show':''}`} onClick={()=>setMobileOpen(false)} />
+      <aside className={`sidebar ${collapsed?'collapsed':''} ${mobileOpen?'open':''}`}>
+        <div className="sidebar-logo">
+          <div className="logo-icon">📚</div>
+          {!collapsed && <span className="logo-text">StudyFlow</span>}
+        </div>
+
+        <nav className="sidebar-nav">
+          {!collapsed && <div className="nav-section-label">Principal</div>}
+          {[
+            { id:'dashboard', icon:'🏠', label:'Dashboard' },
+            { id:'review', icon:'🔁', label:'Revisar Hoje', badge: dueToday || null },
+            { id:'calendar', icon:'📅', label:'Calendário' },
+            { id:'stats', icon:'📊', label:'Estatísticas' },
+            { id:'pomodoro', icon:'⏱️', label:'Pomodoro' },
+          ].map(item => (
+            <div key={item.id} className={`nav-item ${page===item.id?'active':''}`} onClick={()=>{setPage(item.id);setMobileOpen(false);}}>
+              <span className="nav-icon">{item.icon}</span>
+              {!collapsed && <span className="nav-label">{item.label}</span>}
+              {!collapsed && item.badge ? <span className="nav-badge">{item.badge}</span> : null}
+            </div>
+          ))}
+
+          {!collapsed && <div className="nav-section-label" style={{marginTop:12}}>Matérias</div>}
+          {subjects.map(s => (
+            <div key={s.id} className={`sidebar-subject ${page===`subject-${s.id}`?'active':''}`} onClick={()=>{setPage(`subject-${s.id}`);setMobileOpen(false);}}>
+              <span className="nav-icon">{s.icon}</span>
+              {!collapsed && <>
+                <span style={{flex:1, fontSize:13, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{s.name}</span>
+                <span className="subject-dot" style={{background:s.color}}/>
+              </>}
+            </div>
+          ))}
+
+          {!collapsed && (
+            <div className="nav-item" onClick={()=>{setPage('subjects');setMobileOpen(false);}}>
+              <span className="nav-icon">➕</span>
+              <span className="nav-label" style={{color:'var(--accent-cyan)'}}>Nova Matéria</span>
+            </div>
+          )}
+        </nav>
+
+        <div className="sidebar-footer">
+          <div className="nav-item" onClick={()=>setCollapsed(!collapsed)} style={{marginBottom:8}}>
+            <span className="nav-icon">{collapsed?'→':'←'}</span>
+            {!collapsed && <span className="nav-label">Recolher</span>}
+          </div>
+          <div className="user-card" onClick={onLogout}>
+            <div className="user-avatar">{user.name[0].toUpperCase()}</div>
+            {!collapsed && <div className="user-info">
+              <div className="user-name">{user.name}</div>
+              <div className="user-role">Sair</div>
+            </div>}
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+function getAllDueToday_count(subjects) {
+  let c = 0;
+  subjects.forEach(s => s.topics.forEach(t => t.reviews.forEach(r => {
+    if (!r.done && isDueToday(r.dueDate)) c++;
+  })));
+  return c;
+}
+
+// ─── Dashboard ────────────────────────────────────────────────
+function Dashboard({ subjects, onMarkReviewed, onPostpone, setPage }) {
+  const allTopics = subjects.flatMap(s => s.topics.map(t => ({...t, subjectName: s.name, subjectColor: s.color})));
+  const dueReviews = [];
+  allTopics.forEach(t => {
+    t.reviews.forEach(r => {
+      if (!r.done && isDueToday(r.dueDate)) {
+        dueReviews.push({ topic: t, review: r });
+      }
+    });
+  });
+
+  const groupedReviews = {};
+  REVIEW_INTERVALS.forEach(d => { groupedReviews[d] = []; });
+  dueReviews.forEach(({ topic, review }) => {
+    if (groupedReviews[review.day] !== undefined) groupedReviews[review.day].push({ topic, review });
+  });
+
+  const totalTopics = allTopics.length;
+  const doneTopics = allTopics.filter(t => t.done).length;
+  const streak = calcStreak(subjects);
+  const totalReviews = allTopics.flatMap(t => t.reviews).filter(r => r.done).length;
+
+  // Weekly mini chart
+  const weekDays = Array.from({length:7}, (_,i) => {
+    const d = new Date(); d.setDate(d.getDate() - 6 + i);
+    return d.toISOString().split('T')[0];
+  });
+  const weekData = weekDays.map(d => {
+    let count = 0;
+    allTopics.forEach(t => {
+      t.reviews.forEach(r => { if (r.doneAt === d) count++; });
+      if (t.studiedAt === d) count++;
+    });
+    return count;
+  });
+  const maxW = Math.max(...weekData, 1);
+
+  return (
+    <div className="page animate-in">
+      <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:28}}>
+        <div>
+          <div className="page-title">Dashboard 🏠</div>
+          <div className="page-subtitle">Bem-vindo de volta! Aqui está seu progresso hoje.</div>
+        </div>
+        <button className="btn btn-primary" onClick={()=>setPage('review')}>
+          🔁 Revisar Agora {dueReviews.length > 0 && `(${dueReviews.length})`}
+        </button>
+      </div>
+
+      {/* Stats */}
+      <div className="stats-grid">
+        <div className="stat-card cyan">
+          <div className="stat-label">Revisões Hoje</div>
+          <div className="stat-value" style={{color:'var(--accent-cyan)'}}>{dueReviews.length}</div>
+          <div className="stat-sub">{dueReviews.filter(r=>isOverdue(r.review.dueDate)).length} atrasadas</div>
+        </div>
+        <div className="stat-card purple">
+          <div className="stat-label">Tópicos Estudados</div>
+          <div className="stat-value" style={{color:'var(--accent-purple)'}}>{doneTopics}</div>
+          <div className="stat-sub">de {totalTopics} no total</div>
+        </div>
+        <div className="stat-card amber">
+          <div className="stat-label">Sequência</div>
+          <div className="stat-value" style={{color:'var(--accent-amber)'}}>{streak}🔥</div>
+          <div className="stat-sub">dias consecutivos</div>
+        </div>
+        <div className="stat-card emerald">
+          <div className="stat-label">Revisões Feitas</div>
+          <div className="stat-value" style={{color:'var(--accent-emerald)'}}>{totalReviews}</div>
+          <div className="stat-sub">no total</div>
+        </div>
+      </div>
+
+      <div className="grid-2">
+        {/* Review Today preview */}
+        <div>
+          <div className="section-title">🔁 Revisar Hoje
+            {dueReviews.length > 0 && <span className="review-group-count">{dueReviews.length}</span>}
+          </div>
+          {dueReviews.length === 0 ? (
+            <div className="card" style={{textAlign:'center', padding:'40px 20px', color:'var(--text-muted)'}}>
+              <div style={{fontSize:36, marginBottom:10}}>🎉</div>
+              <div style={{fontWeight:600, color:'var(--text-secondary)'}}>Tudo em dia!</div>
+              <div style={{fontSize:13, marginTop:4}}>Nenhuma revisão pendente para hoje.</div>
+            </div>
+          ) : (
+            dueReviews.slice(0,4).map(({ topic, review }) => (
+              <ReviewItem key={`${topic.id}-${review.day}`} topic={topic} review={review} onMarkReviewed={onMarkReviewed} onPostpone={onPostpone} compact />
+            ))
+          )}
+          {dueReviews.length > 4 && (
+            <button className="btn btn-ghost" style={{width:'100%', marginTop:8}} onClick={()=>setPage('review')}>
+              Ver todas ({dueReviews.length}) →
+            </button>
+          )}
+        </div>
+
+        {/* Right column */}
+        <div>
+          {/* Progress by subject */}
+          <div className="section-title" style={{marginBottom:14}}>📈 Progresso por Matéria</div>
+          <div className="card" style={{marginBottom:16}}>
+            {subjects.length === 0 ? (
+              <div style={{color:'var(--text-muted)', fontSize:13, textAlign:'center', padding:'20px 0'}}>Nenhuma matéria ainda</div>
+            ) : subjects.map(s => {
+              const done = s.topics.filter(t=>t.done).length;
+              const total = s.topics.length;
+              const pct = total > 0 ? Math.round(done/total*100) : 0;
+              return (
+                <div key={s.id} style={{marginBottom:14}}>
+                  <div style={{display:'flex', justifyContent:'space-between', marginBottom:6}}>
+                    <span style={{fontSize:13, fontWeight:500}}>{s.icon} {s.name}</span>
+                    <span style={{fontSize:12, color:'var(--text-secondary)'}}>{done}/{total}</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div className="progress-fill" style={{width:`${pct}%`, background:s.color}} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Mini activity chart */}
+          <div className="section-title">📊 Atividade (7 dias)</div>
+          <div className="card">
+            <div className="mini-chart">
+              {weekData.map((v, i) => (
+                <div key={i} className="mini-bar" style={{
+                  height: `${Math.max(8, (v/maxW)*100)}%`,
+                  background: i === 6 ? 'var(--accent-cyan)' : 'var(--bg-elevated)',
+                  border: '1px solid var(--border-active)'
+                }} title={weekDays[i] + ': ' + v} />
+              ))}
+            </div>
+            <div style={{display:'flex', justifyContent:'space-between', marginTop:8}}>
+              {['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i) => (
+                <div key={i} style={{flex:1, textAlign:'center', fontSize:10, color:'var(--text-muted)'}}>{d}</div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function calcStreak(subjects) {
+  const studyDays = new Set();
+  subjects.forEach(s => s.topics.forEach(t => {
+    if (t.studiedAt) studyDays.add(t.studiedAt);
+    t.reviews.forEach(r => { if (r.done && r.doneAt) studyDays.add(r.doneAt); });
+  }));
+  let streak = 0, d = new Date();
+  while (true) {
+    const ds = d.toISOString().split('T')[0];
+    if (studyDays.has(ds)) { streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+
+// ─── Review Item ───────────────────────────────────────────────
+function ReviewItem({ topic, review, onMarkReviewed, onPostpone, compact }) {
+  const info = REVIEW_LABELS[review.day];
+  return (
+    <div className="review-item">
+      <div className="review-subject-dot" style={{background: topic.subjectColor || '#00d4ff'}} />
+      <div className="review-info">
+        <div className="review-subject">{topic.subjectName}</div>
+        <div className="review-topic">{topic.name}</div>
+        {!compact && <div className="review-date">Estudado em {fmtDate(topic.studiedAt)}</div>}
+        <div style={{display:'flex', gap:6, marginTop:4, flexWrap:'wrap'}}>
+          <span className={`review-tag ${info.tag}`}>{info.label}</span>
+          <span className={`diff-badge diff-${(topic.difficulty||'Médio').toLowerCase().replace('é','e').replace('í','i').replace('á','a').replace('fácil','easy').replace('médio','medium').replace('difícil','hard')}`}
+          style={{fontSize:11, padding:'2px 8px'}}>{topic.difficulty || 'Médio'}</span>
+          {isOverdue(review.dueDate) && <span style={{fontSize:11, color:'var(--accent-rose)', fontWeight:600}}>⚠ Atrasada</span>}
+        </div>
+      </div>
+      <div className="review-actions">
+        <button className="btn btn-success btn-sm" onClick={()=>onMarkReviewed(topic.id, review.day)}>✓ Revisado</button>
+        <button className="btn btn-warning btn-sm" onClick={()=>onPostpone(topic.id, review.day)}>⏭ Adiar</button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Review Page ───────────────────────────────────────────────
+function ReviewPage({ subjects, onMarkReviewed, onPostpone }) {
+  const allTopics = subjects.flatMap(s => s.topics.map(t => ({...t, subjectName: s.name, subjectColor: s.color})));
+  const dueReviews = [];
+  allTopics.forEach(t => {
+    t.reviews.forEach(r => {
+      if (!r.done && isDueToday(r.dueDate)) dueReviews.push({ topic: t, review: r });
+    });
+  });
+
+  const groupedReviews = {};
+  REVIEW_INTERVALS.forEach(d => { groupedReviews[d] = []; });
+  dueReviews.forEach(({ topic, review }) => {
+    if (groupedReviews[review.day] !== undefined) groupedReviews[review.day].push({ topic, review });
+  });
+
+  return (
+    <div className="page animate-in">
+      <div className="page-header">
+        <div className="page-title">🔁 Revisar Hoje</div>
+        <div className="page-subtitle">{dueReviews.length} revisões pendentes • {new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</div>
+      </div>
+
+      {dueReviews.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state-icon">🎉</div>
+          <div className="empty-state-title">Parabéns! Tudo revisado!</div>
+          <div className="empty-state-desc">Você está completamente em dia com suas revisões.</div>
+        </div>
+      ) : (
+        REVIEW_INTERVALS.map(day => {
+          const items = groupedReviews[day];
+          if (items.length === 0) return null;
+          const info = REVIEW_LABELS[day];
+          return (
+            <div key={day} className="review-group">
+              <div className="review-group-header">
+                <div className="review-group-title">{info.label}</div>
+                <span className="review-group-count">{items.length}</span>
+              </div>
+              {items.map(({ topic, review }) => (
+                <ReviewItem key={`${topic.id}-${day}`} topic={topic} review={review} onMarkReviewed={onMarkReviewed} onPostpone={onPostpone} />
+              ))}
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+}
+
+// ─── Subjects Page ─────────────────────────────────────────────
+function SubjectsPage({ subjects, setSubjects, setPage, toast }) {
+  const [showModal, setShowModal] = useState(false);
+  const [editSubject, setEditSubject] = useState(null);
+  const [form, setForm] = useState({ name:'', icon:'📚', color: COLORS[0] });
+
+  const openAdd = () => { setForm({name:'',icon:'📚',color:COLORS[0]}); setEditSubject(null); setShowModal(true); };
+  const openEdit = (s) => { setForm({name:s.name,icon:s.icon,color:s.color}); setEditSubject(s); setShowModal(true); };
+
+  const save = () => {
+    if (!form.name.trim()) return;
+    if (editSubject) {
+      setSubjects(p => p.map(s => s.id===editSubject.id ? {...s, ...form} : s));
+      toast('Matéria atualizada!', 'success');
+    } else {
+      setSubjects(p => [...p, { id: uid(), topics: [], ...form }]);
+      toast('Matéria criada!', 'success');
+    }
+    setShowModal(false);
+  };
+
+  const del = (id) => {
+    if (!confirm('Excluir esta matéria e todos os tópicos?')) return;
+    setSubjects(p => p.filter(s => s.id !== id));
+    toast('Matéria excluída', 'warning');
+  };
+
+  return (
+    <div className="page animate-in">
+      <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:28}}>
+        <div>
+          <div className="page-title">📚 Matérias</div>
+          <div className="page-subtitle">Gerencie suas disciplinas de estudo</div>
+        </div>
+        <button className="btn btn-primary" onClick={openAdd}>+ Nova Matéria</button>
+      </div>
+
+      {subjects.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state-icon">📚</div>
+          <div className="empty-state-title">Nenhuma matéria ainda</div>
+          <div className="empty-state-desc">Crie sua primeira matéria para começar a estudar.</div>
+          <button className="btn btn-primary" onClick={openAdd}>+ Criar Matéria</button>
+        </div>
+      ) : (
+        <div className="grid-3">
+          {subjects.map(s => {
+            const done = s.topics.filter(t=>t.done).length;
+            const total = s.topics.length;
+            const pct = total > 0 ? Math.round(done/total*100) : 0;
+            const due = s.topics.flatMap(t=>t.reviews).filter(r=>!r.done && isDueToday(r.dueDate)).length;
+            return (
+              <div key={s.id} className="subject-card" onClick={()=>setPage(`subject-${s.id}`)}>
+                <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
+                  <div className="subject-card-icon">{s.icon}</div>
+                  <div style={{display:'flex', gap:6}} onClick={e=>e.stopPropagation()}>
+                    <button className="btn btn-ghost btn-sm btn-icon" onClick={()=>openEdit(s)}>✏️</button>
+                    <button className="btn btn-danger btn-sm btn-icon" onClick={()=>del(s.id)}>🗑️</button>
+                  </div>
+                </div>
+                <div className="subject-card-name" style={{color:s.color}}>{s.name}</div>
+                <div className="subject-card-meta">{total} tópicos • {done} concluídos{due > 0 ? ` • ${due} revisões` : ''}</div>
+                <div className="subject-progress">
+                  <div className="subject-progress-fill" style={{width:`${pct}%`, background:s.color}} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {showModal && (
+        <div className="modal-overlay" onClick={()=>setShowModal(false)}>
+          <div className="modal" onClick={e=>e.stopPropagation()}>
+            <div className="modal-title">{editSubject ? 'Editar Matéria' : 'Nova Matéria'}</div>
+            <div className="form-group">
+              <label className="form-label">Nome</label>
+              <input className="form-input" placeholder="Ex: Direito Constitucional" value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} autoFocus />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Ícone</label>
+              <div style={{display:'flex', gap:8, flexWrap:'wrap'}}>
+                {ICONS.map(ic => (
+                  <div key={ic} onClick={()=>setForm(p=>({...p,icon:ic}))} style={{
+                    width:36, height:36, borderRadius:8, display:'flex', alignItems:'center', justifyContent:'center',
+                    fontSize:20, cursor:'pointer', background: form.icon===ic ? 'var(--accent-cyan-dim)' : 'var(--bg-card)',
+                    border: `1px solid ${form.icon===ic ? 'var(--accent-cyan)' : 'var(--border)'}`,
+                    transition:'all 0.15s'
+                  }}>{ic}</div>
+                ))}
+              </div>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Cor</label>
+              <div className="color-grid">
+                {COLORS.map(c => (
+                  <div key={c} className={`color-swatch ${form.color===c?'selected':''}`} style={{background:c}} onClick={()=>setForm(p=>({...p,color:c}))} />
+                ))}
+              </div>
+            </div>
+            <div className="form-actions">
+              <button className="btn btn-ghost" onClick={()=>setShowModal(false)}>Cancelar</button>
+              <button className="btn btn-primary" onClick={save}>Salvar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Subject Detail ────────────────────────────────────────────
+function SubjectDetailPage({ subject, subjects, setSubjects, toast }) {
+  const [showModal, setShowModal] = useState(false);
+  const [editTopic, setEditTopic] = useState(null);
+  const [expandedTopic, setExpandedTopic] = useState(null);
+  const [search, setSearch] = useState('');
+  const [form, setForm] = useState({ name:'', difficulty:'Médio', notes:'' });
+
+  const openAdd = () => { setForm({name:'',difficulty:'Médio',notes:''}); setEditTopic(null); setShowModal(true); };
+  const openEdit = (t) => { setForm({name:t.name,difficulty:t.difficulty,notes:t.notes||''}); setEditTopic(t); setShowModal(true); };
+
+  const updateSubject = (updater) => setSubjects(p => p.map(s => s.id === subject.id ? updater(s) : s));
+
+  const save = () => {
+    if (!form.name.trim()) return;
+    if (editTopic) {
+      updateSubject(s => ({...s, topics: s.topics.map(t => t.id===editTopic.id ? {...t,...form} : t)}));
+      toast('Tópico atualizado!', 'success');
+    } else {
+      const newTopic = { id: uid(), subjectId: subject.id, done: false, studiedAt: null, reviews: [], ...form };
+      updateSubject(s => ({...s, topics: [...s.topics, newTopic]}));
+      toast('Tópico criado!', 'success');
+    }
+    setShowModal(false);
+  };
+
+  const toggleDone = (topicId) => {
+    updateSubject(s => ({...s, topics: s.topics.map(t => {
+      if (t.id !== topicId) return t;
+      if (t.done) return {...t, done: false, studiedAt: null, reviews: []};
+      const now = today();
+      const reviews = REVIEW_INTERVALS.map(d => ({ day: d, dueDate: addDays(now, d), done: false }));
+      toast('Tópico concluído! Revisões agendadas 📅', 'success');
+      return { ...t, done: true, studiedAt: now, reviews };
+    })}));
+  };
+
+  const delTopic = (id) => {
+    updateSubject(s => ({...s, topics: s.topics.filter(t => t.id !== id)}));
+    toast('Tópico excluído', 'warning');
+  };
+
+  const filteredTopics = subject.topics.filter(t => t.name.toLowerCase().includes(search.toLowerCase()));
+  const doneCount = subject.topics.filter(t=>t.done).length;
+  const pct = subject.topics.length > 0 ? Math.round(doneCount/subject.topics.length*100) : 0;
+
+  return (
+    <div className="page animate-in">
+      <div style={{display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:28}}>
+        <div>
+          <div style={{display:'flex', alignItems:'center', gap:12, marginBottom:6}}>
+            <span style={{fontSize:28}}>{subject.icon}</span>
+            <div className="page-title" style={{color:subject.color}}>{subject.name}</div>
+          </div>
+          <div className="page-subtitle">{subject.topics.length} tópicos • {doneCount} concluídos ({pct}%)</div>
+          <div className="progress-bar" style={{width:200, marginTop:8}}>
+            <div className="progress-fill" style={{width:`${pct}%`, background:subject.color}} />
+          </div>
+        </div>
+        <button className="btn btn-primary" onClick={openAdd}>+ Novo Tópico</button>
+      </div>
+
+      {/* Search */}
+      <div className="form-group" style={{marginBottom:16}}>
+        <input className="form-input" placeholder="🔍 Pesquisar tópicos..." value={search} onChange={e=>setSearch(e.target.value)} />
+      </div>
+
+      {filteredTopics.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state-icon">{subject.icon}</div>
+          <div className="empty-state-title">Nenhum tópico ainda</div>
+          <div className="empty-state-desc">Adicione tópicos para organizar seus estudos.</div>
+          <button className="btn btn-primary" onClick={openAdd}>+ Criar Tópico</button>
+        </div>
+      ) : (
+        filteredTopics.map(t => {
+          const pending = t.reviews.filter(r => !r.done && isDueToday(r.dueDate)).length;
+          return (
+            <div key={t.id} className="topic-item">
+              <div className={`topic-check ${t.done?'done':''}`} onClick={()=>toggleDone(t.id)}>
+                {t.done && <span style={{color:'white',fontSize:11}}>✓</span>}
+              </div>
+              <div className="topic-info" style={{cursor:'pointer'}} onClick={()=>setExpandedTopic(expandedTopic===t.id?null:t.id)}>
+                <div className="topic-name" style={t.done?{textDecoration:'line-through',color:'var(--text-muted)'}:{}}>{t.name}</div>
+                <div className="topic-meta">
+                  {t.studiedAt ? `Estudado em ${fmtDate(t.studiedAt)}` : 'Não estudado ainda'}
+                  {pending > 0 && <span style={{color:'var(--accent-amber)', marginLeft:8}}>• {pending} revisão{pending>1?'ões':''} hoje</span>}
+                </div>
+                {expandedTopic === t.id && t.notes && (
+                  <div style={{marginTop:10, padding:'10px 12px', background:'var(--bg-elevated)', borderRadius:8, fontSize:13, color:'var(--text-secondary)', whiteSpace:'pre-wrap'}}>
+                    {t.notes}
+                  </div>
+                )}
+                {expandedTopic === t.id && t.done && (
+                  <div style={{marginTop:8, display:'flex', gap:8, flexWrap:'wrap'}}>
+                    {t.reviews.map(r => (
+                      <span key={r.day} style={{
+                        fontSize:11, padding:'2px 8px', borderRadius:99,
+                        background: r.done ? 'var(--accent-emerald-dim)' : (isDueToday(r.dueDate) ? 'var(--accent-amber-dim)' : 'var(--bg-elevated)'),
+                        color: r.done ? 'var(--accent-emerald)' : (isDueToday(r.dueDate) ? 'var(--accent-amber)' : 'var(--text-muted)'),
+                        border: '1px solid var(--border)'
+                      }}>
+                        {REVIEW_LABELS[r.day].label}: {r.done ? '✓' : fmtDateShort(r.dueDate)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div style={{display:'flex', alignItems:'center', gap:8}}>
+                <span className={`diff-badge diff-${diffKey(t.difficulty)}`}>{t.difficulty}</span>
+                <button className="btn btn-ghost btn-sm btn-icon" onClick={()=>openEdit(t)}>✏️</button>
+                <button className="btn btn-danger btn-sm btn-icon" onClick={()=>delTopic(t.id)}>🗑️</button>
+              </div>
+            </div>
+          );
+        })
+      )}
+
+      {showModal && (
+        <div className="modal-overlay" onClick={()=>setShowModal(false)}>
+          <div className="modal" onClick={e=>e.stopPropagation()}>
+            <div className="modal-title">{editTopic ? 'Editar Tópico' : 'Novo Tópico'}</div>
+            <div className="form-group">
+              <label className="form-label">Nome do Tópico</label>
+              <input className="form-input" placeholder="Ex: Princípios Fundamentais" value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} autoFocus />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Dificuldade</label>
+              <select className="form-input" value={form.difficulty} onChange={e=>setForm(p=>({...p,difficulty:e.target.value}))}>
+                {DIFFICULTIES.map(d => <option key={d}>{d}</option>)}
+              </select>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Anotações / Resumo</label>
+              <textarea className="form-input form-textarea" placeholder="Adicione resumos, dicas, pontos importantes..." value={form.notes} onChange={e=>setForm(p=>({...p,notes:e.target.value}))} />
+            </div>
+            <div className="form-actions">
+              <button className="btn btn-ghost" onClick={()=>setShowModal(false)}>Cancelar</button>
+              <button className="btn btn-primary" onClick={save}>Salvar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function diffKey(d) {
+  if (!d) return 'medium';
+  if (d === 'Fácil') return 'easy';
+  if (d === 'Difícil') return 'hard';
+  return 'medium';
+}
+
+// ─── Calendar ──────────────────────────────────────────────────
+function CalendarPage({ subjects }) {
+  const [viewDate, setViewDate] = useState(new Date());
+  const allTopics = subjects.flatMap(s => s.topics.map(t => ({...t, subjectName: s.name, subjectColor: s.color})));
+
+  const studyDays = new Set(allTopics.filter(t=>t.studiedAt).map(t=>t.studiedAt));
+  const reviewDays = new Set();
+  allTopics.forEach(t => t.reviews.forEach(r => { if (!r.done) reviewDays.add(r.dueDate); }));
+  const doneDays = new Set();
+  allTopics.forEach(t => t.reviews.forEach(r => { if (r.done && r.doneAt) doneDays.add(r.doneAt); }));
+
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const startDow = firstDay.getDay(); // 0=Sun
+  const totalCells = Math.ceil((startDow + lastDay.getDate()) / 7) * 7;
+
+  const days = [];
+  for (let i = 0; i < totalCells; i++) {
+    const d = new Date(year, month, i - startDow + 1);
+    const ds = d.toISOString().split('T')[0];
+    days.push({ date: d, ds, inMonth: d.getMonth() === month });
+  }
+
+  const monthNames = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const todayStr = today();
+
+  return (
+    <div className="page animate-in">
+      <div className="page-header">
+        <div className="page-title">📅 Calendário</div>
+        <div className="page-subtitle">Visualize seus estudos e revisões</div>
+      </div>
+
+      <div className="card" style={{marginBottom:20}}>
+        <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20}}>
+          <button className="btn btn-ghost btn-sm" onClick={()=>setViewDate(new Date(year, month-1, 1))}>←</button>
+          <div style={{fontFamily:'Syne', fontWeight:700, fontSize:18}}>{monthNames[month]} {year}</div>
+          <button className="btn btn-ghost btn-sm" onClick={()=>setViewDate(new Date(year, month+1, 1))}>→</button>
+        </div>
+        <div className="cal-grid">
+          {['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d => <div key={d} className="cal-day-header">{d}</div>)}
+          {days.map(({ date, ds, inMonth }) => {
+            let cls = 'cal-day';
+            if (!inMonth) cls += ' other-month';
+            else if (ds === todayStr) cls += ' today';
+            else if (studyDays.has(ds) || doneDays.has(ds)) cls += ' has-study';
+            else if (reviewDays.has(ds)) cls += ' has-review';
+            else if (ds < todayStr) cls += ' past';
+            return <div key={ds} className={cls}>{date.getDate()}</div>;
+          })}
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="card card-sm">
+        <div style={{display:'flex', gap:20, flexWrap:'wrap'}}>
+          {[
+            { color: 'var(--accent-cyan)', label: 'Hoje' },
+            { color: 'var(--accent-emerald)', label: 'Estudado' },
+            { color: 'var(--accent-amber)', label: 'Revisão pendente' },
+          ].map(({ color, label }) => (
+            <div key={label} style={{display:'flex', alignItems:'center', gap:6}}>
+              <div style={{width:10, height:10, borderRadius:'50%', background:color}} />
+              <span style={{fontSize:12, color:'var(--text-secondary)'}}>{label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Stats Page ────────────────────────────────────────────────
+function StatsPage({ subjects }) {
+  const allTopics = subjects.flatMap(s => s.topics.map(t => ({...t, subjectName: s.name, subjectColor: s.color, subjectIcon: s.icon})));
+  const totalTopics = allTopics.length;
+  const doneTopics = allTopics.filter(t=>t.done).length;
+  const allReviews = allTopics.flatMap(t=>t.reviews);
+  const doneReviews = allReviews.filter(r=>r.done).length;
+  const pendingReviews = allReviews.filter(r=>!r.done && isDueToday(r.dueDate)).length;
+  const overdueReviews = allReviews.filter(r=>!r.done && isOverdue(r.dueDate)).length;
+
+  const diffCounts = { 'Fácil': 0, 'Médio': 0, 'Difícil': 0 };
+  allTopics.filter(t=>t.done).forEach(t => { diffCounts[t.difficulty] = (diffCounts[t.difficulty]||0) + 1; });
+
+  return (
+    <div className="page animate-in">
+      <div className="page-header">
+        <div className="page-title">📊 Estatísticas</div>
+        <div className="page-subtitle">Análise completa do seu desempenho</div>
+      </div>
+
+      <div className="stats-grid" style={{marginBottom:24}}>
+        <div className="stat-card cyan">
+          <div className="stat-label">Total de Tópicos</div>
+          <div className="stat-value" style={{color:'var(--accent-cyan)'}}>{totalTopics}</div>
+          <div className="stat-sub">{doneTopics} concluídos</div>
+        </div>
+        <div className="stat-card emerald">
+          <div className="stat-label">Revisões Feitas</div>
+          <div className="stat-value" style={{color:'var(--accent-emerald)'}}>{doneReviews}</div>
+          <div className="stat-sub">de {allReviews.length} no total</div>
+        </div>
+        <div className="stat-card amber">
+          <div className="stat-label">Pendentes Hoje</div>
+          <div className="stat-value" style={{color:'var(--accent-amber)'}}>{pendingReviews}</div>
+          <div className="stat-sub">{overdueReviews} atrasadas</div>
+        </div>
+        <div className="stat-card purple">
+          <div className="stat-label">Matérias</div>
+          <div className="stat-value" style={{color:'var(--accent-purple)'}}>{subjects.length}</div>
+          <div className="stat-sub">em estudo</div>
+        </div>
+      </div>
+
+      <div className="grid-2">
+        {/* Por matéria */}
+        <div>
+          <div className="section-title">📚 Por Matéria</div>
+          <div className="card">
+            {subjects.length === 0 ? (
+              <div style={{color:'var(--text-muted)', textAlign:'center', padding:'20px 0'}}>Nenhuma matéria ainda</div>
+            ) : subjects.map(s => {
+              const done = s.topics.filter(t=>t.done).length;
+              const total = s.topics.length;
+              const pct = total > 0 ? Math.round(done/total*100) : 0;
+              const reviews = s.topics.flatMap(t=>t.reviews).filter(r=>r.done).length;
+              return (
+                <div key={s.id} style={{marginBottom:18}}>
+                  <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6}}>
+                    <span style={{fontWeight:600}}>{s.icon} {s.name}</span>
+                    <span style={{fontSize:12, color:'var(--text-secondary)'}}>{pct}% • {reviews} rev.</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div className="progress-fill" style={{width:`${pct}%`, background:s.color}} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Por dificuldade */}
+        <div>
+          <div className="section-title">🎯 Por Dificuldade</div>
+          <div className="card">
+            {[
+              { key:'Fácil', color:'var(--accent-emerald)', bg:'var(--accent-emerald-dim)' },
+              { key:'Médio', color:'var(--accent-amber)', bg:'var(--accent-amber-dim)' },
+              { key:'Difícil', color:'var(--accent-rose)', bg:'var(--accent-rose-dim)' },
+            ].map(({ key, color, bg }) => {
+              const count = diffCounts[key] || 0;
+              const pct = doneTopics > 0 ? Math.round(count/doneTopics*100) : 0;
+              return (
+                <div key={key} style={{marginBottom:16}}>
+                  <div style={{display:'flex', justifyContent:'space-between', marginBottom:6}}>
+                    <span style={{fontWeight:600, color}}>{key}</span>
+                    <span style={{fontSize:12, color:'var(--text-secondary)'}}>{count} tópicos ({pct}%)</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div className="progress-fill" style={{width:`${pct}%`, background:color}} />
+                  </div>
+                </div>
+              );
+            })}
+
+            <hr className="sep" />
+            <div className="section-title" style={{fontSize:14}}>🔁 Revisões por Intervalo</div>
+            {REVIEW_INTERVALS.map(day => {
+              const info = REVIEW_LABELS[day];
+              const done = allTopics.flatMap(t=>t.reviews.filter(r=>r.day===day&&r.done)).length;
+              const total = allTopics.flatMap(t=>t.reviews.filter(r=>r.day===day)).length;
+              const pct = total > 0 ? Math.round(done/total*100) : 0;
+              return (
+                <div key={day} style={{marginBottom:12}}>
+                  <div style={{display:'flex', justifyContent:'space-between', marginBottom:4}}>
+                    <span style={{fontSize:13}}>{info.label}</span>
+                    <span style={{fontSize:12, color:'var(--text-secondary)'}}>{done}/{total}</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div className="progress-fill" style={{width:`${pct}%`, background:info.color}} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Pomodoro ──────────────────────────────────────────────────
+function PomodoroPage() {
+  const MODES = [
+    { key:'focus', label:'Foco', mins:25, color:'var(--accent-cyan)' },
+    { key:'short', label:'Pausa Curta', mins:5, color:'var(--accent-emerald)' },
+    { key:'long', label:'Pausa Longa', mins:15, color:'var(--accent-purple)' },
+  ];
+  const [mode, setMode] = useState(0);
+  const [secs, setSecs] = useState(MODES[0].mins * 60);
+  const [running, setRunning] = useState(false);
+  const [sessions, setSessions] = useState(0);
+  const intervalRef = useRef(null);
+
+  const total = MODES[mode].mins * 60;
+  const pct = (secs / total);
+  const circ = 2 * Math.PI * 54;
+  const offset = circ * pct;
+
+  useEffect(() => {
+    setSecs(MODES[mode].mins * 60);
+    setRunning(false);
+    clearInterval(intervalRef.current);
+  }, [mode]);
+
+  useEffect(() => {
+    if (running) {
+      intervalRef.current = setInterval(() => {
+        setSecs(s => {
+          if (s <= 1) {
+            clearInterval(intervalRef.current);
+            setRunning(false);
+            setSessions(n => n + 1);
+            return 0;
+          }
+          return s - 1;
+        });
+      }, 1000);
+    } else {
+      clearInterval(intervalRef.current);
+    }
+    return () => clearInterval(intervalRef.current);
+  }, [running]);
+
+  const mm = String(Math.floor(secs/60)).padStart(2,'0');
+  const ss = String(secs%60).padStart(2,'0');
+  const reset = () => { setRunning(false); setSecs(MODES[mode].mins*60); };
+
+  return (
+    <div className="page animate-in" style={{maxWidth:600}}>
+      <div className="page-header">
+        <div className="page-title">⏱️ Timer Pomodoro</div>
+        <div className="page-subtitle">Técnica de foco: 25min trabalho + 5min pausa</div>
+      </div>
+
+      {/* Mode selector */}
+      <div style={{display:'flex', gap:10, marginBottom:28}}>
+        {MODES.map((m,i) => (
+          <button key={m.key} className={`btn ${mode===i?'btn-primary':'btn-ghost'}`} onClick={()=>setMode(i)}>
+            {m.label} ({m.mins}min)
+          </button>
+        ))}
+      </div>
+
+      <div className="pomodoro-widget">
+        {/* Ring */}
+        <div className="pomodoro-ring">
+          <svg width="140" height="140" viewBox="0 0 120 120">
+            <circle className="pomodoro-ring-track" cx="60" cy="60" r="54" />
+            <circle
+              className="pomodoro-ring-fill"
+              cx="60" cy="60" r="54"
+              strokeDasharray={circ}
+              strokeDashoffset={circ - offset}
+              style={{stroke: MODES[mode].color}}
+            />
+          </svg>
+          <div style={{position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column'}}>
+            <div className="pomodoro-time">{mm}:{ss}</div>
+          </div>
+        </div>
+
+        <div style={{marginTop:16, color:'var(--text-secondary)', fontSize:14, fontWeight:600}}>{MODES[mode].label}</div>
+        <div style={{color:'var(--text-muted)', fontSize:13, marginBottom:20}}>Sessões completadas: {sessions} 🍅</div>
+
+        <div style={{display:'flex', gap:12, justifyContent:'center'}}>
+          <button className="btn btn-primary btn-lg" onClick={()=>setRunning(!running)} style={{minWidth:120}}>
+            {running ? '⏸ Pausar' : (secs<total ? '▶ Continuar' : '▶ Iniciar')}
+          </button>
+          <button className="btn btn-ghost btn-lg" onClick={reset}>↺ Reiniciar</button>
+        </div>
+      </div>
+
+      {/* Tips */}
+      <div className="card" style={{marginTop:20}}>
+        <div className="section-title" style={{marginBottom:10}}>💡 Dicas de Foco</div>
+        {[
+          'Elimine distrações: silencie o celular e feche abas desnecessárias',
+          'Durante o foco, dedique-se a apenas UMA tarefa',
+          'A pausa é essencial — não pule!',
+          'Após 4 sessões, faça uma pausa longa de 15-30 minutos',
+        ].map((tip, i) => (
+          <div key={i} style={{display:'flex', gap:10, marginBottom:8, fontSize:13, color:'var(--text-secondary)'}}>
+            <span style={{color:'var(--accent-cyan)', fontWeight:700}}>{i+1}.</span>
+            <span>{tip}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Main App ──────────────────────────────────────────────────
+function App() {
+  const [user, setUser] = useState(() => LS.get('sf_current_user', null));
+  const [subjects, setSubjects] = useState(() => {
+    const saved = LS.get('sf_subjects', null);
+    return saved || DEMO_SUBJECTS.map(s => ({
+      ...s,
+      topics: DEMO_TOPICS.filter(t => t.subjectId === s.id)
+    }));
+  });
+  const [page, setPage] = useState('dashboard');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const { toasts, show: toast } = useToast();
+
+  // Persist
+  useEffect(() => { LS.set('sf_subjects', subjects); }, [subjects]);
+  useEffect(() => { LS.set('sf_current_user', user); }, [user]);
+
+  const login = (u) => setUser(u);
+  const logout = () => { setUser(null); LS.set('sf_current_user', null); };
+
+  const markReviewed = (topicId, reviewDay) => {
+    setSubjects(prev => prev.map(s => ({
+      ...s,
+      topics: s.topics.map(t => {
+        if (t.id !== topicId) return t;
+        const reviews = t.reviews.map(r => {
+          if (r.day !== reviewDay) return r;
+          return { ...r, done: true, doneAt: today() };
+        });
+        return { ...t, reviews };
+      })
+    })));
+    toast(`✅ Revisão de ${REVIEW_LABELS[reviewDay].label} marcada!`, 'success');
+  };
+
+  const postpone = (topicId, reviewDay) => {
+    setSubjects(prev => prev.map(s => ({
+      ...s,
+      topics: s.topics.map(t => {
+        if (t.id !== topicId) return t;
+        const reviews = t.reviews.map(r => {
+          if (r.day !== reviewDay) return r;
+          return { ...r, dueDate: addDays(today(), 1) };
+        });
+        return { ...t, reviews };
+      })
+    })));
+    toast('⏭ Revisão adiada para amanhã', 'warning');
+  };
+
+  if (!user) return (
+    <>
+      <LoginPage onLogin={login} />
+      <ToastProvider toasts={toasts} />
+    </>
+  );
+
+  const activeSubjectId = page.startsWith('subject-') ? page.replace('subject-', '') : null;
+  const activeSubject = activeSubjectId ? subjects.find(s => s.id === activeSubjectId) : null;
+
+  const renderPage = () => {
+    if (activeSubject) return <SubjectDetailPage subject={activeSubject} subjects={subjects} setSubjects={setSubjects} toast={toast} />;
+    switch (page) {
+      case 'dashboard': return <Dashboard subjects={subjects} onMarkReviewed={markReviewed} onPostpone={postpone} setPage={setPage} />;
+      case 'review': return <ReviewPage subjects={subjects} onMarkReviewed={markReviewed} onPostpone={postpone} />;
+      case 'subjects': return <SubjectsPage subjects={subjects} setSubjects={setSubjects} setPage={setPage} toast={toast} />;
+      case 'calendar': return <CalendarPage subjects={subjects} />;
+      case 'stats': return <StatsPage subjects={subjects} />;
+      case 'pomodoro': return <PomodoroPage />;
+      default: return <Dashboard subjects={subjects} onMarkReviewed={markReviewed} onPostpone={postpone} setPage={setPage} />;
+    }
+  };
+
+  return (
+    <>
+      <div className="app-shell">
+        <Sidebar
+          page={page}
+          setPage={setPage}
+          subjects={subjects}
+          user={user}
+          onLogout={logout}
+          collapsed={sidebarCollapsed}
+          setCollapsed={setSidebarCollapsed}
+          mobileOpen={mobileOpen}
+          setMobileOpen={setMobileOpen}
+        />
+        <div className="main-content">
+          {/* Mobile header */}
+          <div style={{
+            display:'none', padding:'12px 16px', borderBottom:'1px solid var(--border)',
+            alignItems:'center', gap:12, position:'sticky', top:0, background:'var(--bg-void)', zIndex:50
+          }} className="mobile-header">
+            <button className="btn btn-ghost btn-icon" onClick={()=>setMobileOpen(true)}>☰</button>
+            <span style={{fontFamily:'Syne', fontWeight:800, fontSize:16}}>StudyFlow</span>
+          </div>
+          {renderPage()}
+        </div>
+      </div>
+      <ToastProvider toasts={toasts} />
+      <style>{`@media(max-width:900px){.mobile-header{display:flex!important;}}`}</style>
+    </>
+  );
+}
+
+ReactDOM.render(<App />, document.getElementById('root'));
+</script>
+</body>
+</html>
